@@ -193,7 +193,7 @@ func (c *Client) Track(jid string) (bool, error) {
 
 // Untrack the jid
 func (c *Client) Untrack(jid string) (bool, error) {
-	return Bool(c.Do("track", timestamp(), 0, "untrack", jid))
+	return Bool(c.Do("track", timestamp(), "untrack", jid))
 }
 
 // Tracked returns all the tracked jobs
@@ -225,7 +225,7 @@ func (c *Client) GetJob(jid string) (Job, error) {
 }
 
 func (c *Client) GetRecurringJob(jid string) (*RecurringJob, error) {
-	data, err := redis.Bytes(c.Do("recur", timestamp(), "get", jid))
+	data, err := redis.Bytes(c.Do("recur.get", timestamp(), jid))
 	if err != nil {
 		return nil, err
 	}
@@ -238,8 +238,8 @@ func (c *Client) GetRecurringJob(jid string) (*RecurringJob, error) {
 	return job, err
 }
 
-func (c *Client) Completed(_, _ int) ([]string, error) {
-	reply, err := redis.Values(c.Do("jobs", timestamp(), "complete"))
+func (c *Client) Completed(start, count int) ([]string, error) {
+	reply, err := redis.Values(c.Do("jobs", timestamp(), "complete", start, count))
 	if err != nil {
 		return nil, err
 	}

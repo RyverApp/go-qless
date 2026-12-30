@@ -7,7 +7,8 @@ import (
 )
 
 var (
-	jobStates   = []string{"stalled", "running", "scheduled", "depends", "recurring"}
+	// Jobs move from scheduled to waiting and from running to stalled as time passes, so listing them in this order misses none.
+	jobStates   = []string{"scheduled", "waiting", "running", "stalled", "depends"}
 	finishBytes = []byte(`{"finish":"yes"}`)
 )
 
@@ -150,8 +151,7 @@ func (j *job) HeartbeatWithNoData() (bool, error) {
 
 // Cancel cancels this job. Canceling a job that no longer exists isn't an error.
 func (j *job) Cancel() error {
-	_, err := j.c.Do("cancel", timestamp(), j.d.JID)
-	return err
+	return j.c.cancel(j.d.JID)
 }
 
 // Track this job

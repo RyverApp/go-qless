@@ -1,6 +1,8 @@
 package qless
 
 import (
+	"errors"
+	"slices"
 	"time"
 
 	"github.com/gomodule/redigo/redis"
@@ -10,7 +12,7 @@ type Queue interface {
 	Name() string
 	Info() (QueueInfo, error)
 	Jobs(state string, start, count int) ([]string, error)
-	CancelAll()
+	CancelAll() error
 	Pause() error
 	Resume() error
 	Put(class string, data any, opt ...putOptionFn) (string, error)
@@ -38,8 +40,8 @@ func (q *queue) Info() (QueueInfo, error) {
 	return q.info, err
 }
 
-func (q *queue) Jobs(state string, _, _ int) ([]string, error) {
-	reply, err := redis.Values(q.c.Do("jobs", timestamp(), state, q.name))
+func (q *queue) Jobs(state string, start, count int) ([]string, error) {
+	reply, err := redis.Values(q.c.Do("jobs", timestamp(), state, q.name, start, count))
 	if err != nil {
 		return nil, err
 	}
@@ -52,24 +54,112 @@ func (q *queue) Jobs(state string, _, _ int) ([]string, error) {
 	return ret, err
 }
 
-// CancelAll cancels all jobs in this queue
-func (q *queue) CancelAll() {
-	for _, state := range jobStates {
-		var jids []string
-		for {
-			jids, _ = q.Jobs(state, 0, 100)
-			for _, jid := range jids {
-				j, err := q.c.GetRecurringJob(jid)
-				if j != nil && err == nil {
-					_ = j.Cancel()
-				}
-			}
+// CancelAll cancels every job in this queue, including running and recurring ones. Completed and failed jobs are no longer
+// in the queue, so they are kept. It returns an error if a job can't be canceled because one in another queue depends on it.
+func (q *queue) CancelAll() error {
+	recurring, err := q.allJobs("recurring")
+	if err != nil {
+		return err
+	}
+	for _, jid := range recurring {
+		if err := (&RecurringJob{Jid: jid, c: q.c}).Cancel(); err != nil {
+			return err
+		}
+	}
 
-			if len(jids) < 100 {
-				break
+	var jids []string
+	for _, state := range jobStates {
+		stateJids, err := q.allJobs(state)
+		if err != nil {
+			return err
+		}
+		jids = append(jids, stateJids...)
+	}
+	return q.c.cancelJobs(jids)
+}
+
+const jobsPageSize = 100
+
+func (q *queue) allJobs(state string) ([]string, error) {
+	var all []string
+	for {
+		jids, err := q.Jobs(state, len(all), jobsPageSize)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, jids...)
+		if len(jids) < jobsPageSize {
+			return all, nil
+		}
+	}
+}
+
+// cancelJobs cancels the jobs in batches. qless-core rejects a whole batch if any job in it has a dependent outside of it,
+// so the jobs of a rejected batch are canceled individually, after those of their dependents that are also to be canceled.
+func (c *Client) cancelJobs(jids []string) error {
+	pending := make(map[string]bool, len(jids))
+	for _, jid := range jids {
+		pending[jid] = true
+	}
+
+	var blockedErr error
+	var cancelAfterDependents func(jid string) error
+	cancelAfterDependents = func(jid string) error {
+		if !pending[jid] {
+			return nil
+		}
+		delete(pending, jid)
+
+		err := c.cancel(jid)
+		if !isCommandError(err) {
+			return err
+		}
+		j, err := c.GetJob(jid)
+		if errors.Is(err, redis.ErrNil) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		for _, dependent := range j.Dependents() {
+			if err := cancelAfterDependents(dependent); err != nil {
+				return err
+			}
+		}
+		err = c.cancel(jid)
+		if isCommandError(err) {
+			// Carry on, so that one blocked job doesn't keep the others
+			blockedErr = err
+			return nil
+		}
+		return err
+	}
+
+	for batch := range slices.Chunk(jids, jobsPageSize) {
+		err := c.cancel(batch...)
+		if err == nil {
+			continue
+		}
+		if !isCommandError(err) {
+			return err
+		}
+		for _, jid := range batch {
+			if err := cancelAfterDependents(jid); err != nil {
+				return err
 			}
 		}
 	}
+	return blockedErr
+}
+
+func (c *Client) cancel(jids ...string) error {
+	_, err := c.Do(redis.Args{"cancel", timestamp()}.AddFlat(jids)...)
+	return err
+}
+
+func isCommandError(err error) bool {
+	_, ok := errors.AsType[*CommandError](err)
+	return ok
 }
 
 func (q *queue) Pause() error {
@@ -220,7 +310,7 @@ func (q *queue) Recur(class string, data any, interval int, opt ...putOptionFn) 
 	if err != nil {
 		return "", err
 	}
-	args := append([]any{"recur", timestamp(), "on", q.name, pd.jid, class, payload, "interval", interval, pd.delay}, pd.args...)
+	args := append([]any{"recur", timestamp(), q.name, pd.jid, class, payload, "interval", interval, pd.delay}, pd.args...)
 
 	return redis.String(q.c.Do(args...))
 }
