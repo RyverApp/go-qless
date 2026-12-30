@@ -1,42 +1,49 @@
 package qless
 
 import (
+	"cmp"
+	"context"
 	"os"
 	"strconv"
 	"testing"
+
+	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/modules/redis"
 )
 
 var (
-	redisHost string
-	redisPort string
-	redisDB   int
+	redisHost, redisPort string
+	redisDB              int
 )
 
-func init() {
-	redisHost = os.Getenv("REDIS_HOST")
-	if redisHost == "" {
-		redisHost = "localhost"
-	}
-	redisPort = os.Getenv("REDIS_PORT")
-	if redisPort == "" {
-		redisPort = "6379"
-	}
-	if db := os.Getenv("REDIS_DB"); db != "" {
-		if db, err := strconv.Atoi(db); err != nil {
-			panic("invalid REDIS_DB")
-		} else {
-			redisDB = db
+func TestMain(m *testing.M) {
+	host, port, db := os.Getenv("REDIS_HOST"), os.Getenv("REDIS_PORT"), os.Getenv("REDIS_DB")
+	if host != "" || port != "" || db != "" {
+		redisHost, redisPort = cmp.Or(host, "localhost"), cmp.Or(port, "6379")
+		var err error
+		if redisDB, err = strconv.Atoi(cmp.Or(db, "0")); err != nil {
+			panic(err)
 		}
+		m.Run()
+		return
 	}
-}
 
-func newClient() *Client {
-	c, err := Dial(redisHost, redisPort, DialDatabase(redisDB))
+	ctx := context.Background()
+	ctr, err := redis.Run(ctx, "redis:"+cmp.Or(os.Getenv("REDIS_VERSION"), "7-alpine"))
+	defer func() { _ = testcontainers.TerminateContainer(ctr) }()
 	if err != nil {
-		panic(err.Error())
+		panic(err)
 	}
+	if redisHost, err = ctr.Host(ctx); err != nil {
+		panic(err)
+	}
+	mappedPort, err := ctr.MappedPort(ctx, "6379/tcp")
+	if err != nil {
+		panic(err)
+	}
+	redisPort = mappedPort.Port()
 
-	return c
+	m.Run()
 }
 
 func newClientFlush() *Client {
@@ -45,23 +52,11 @@ func newClientFlush() *Client {
 		panic(err.Error())
 	}
 	cn := c.pool.Get()
-	defer cn.Close()
+	defer func() { _ = cn.Close() }()
 
-	cn.Do("FLUSHDB")
+	if _, err := cn.Do("FLUSHDB"); err != nil {
+		panic(err.Error())
+	}
 
 	return c
-}
-
-func flushDB() {
-	c := newClient()
-	defer c.Close()
-	cn := c.pool.Get()
-	defer cn.Close()
-
-	cn.Do("FLUSHDB")
-}
-
-func TestMain(m *testing.M) {
-	flushDB()
-	os.Exit(m.Run())
 }
