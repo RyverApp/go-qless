@@ -1,6 +1,7 @@
 package qless
 
 import (
+	"math"
 	"time"
 
 	"github.com/gomodule/redigo/redis"
@@ -20,8 +21,8 @@ type Job interface {
 	Worker() string
 	Tracked() bool
 	Priority() int
-	Expires() int64
-	TTL() int64
+	Expires() time.Time
+	TTL() time.Duration
 	Retries() int
 	Remaining() int
 	Data() string
@@ -75,12 +76,21 @@ func (j *job) Priority() int {
 	return j.d.Priority
 }
 
-func (j *job) Expires() int64 {
-	return j.d.Expires
+// Expires is zero if no worker has the job.
+func (j *job) Expires() time.Time {
+	if j.d.Expires == 0 {
+		return time.Time{}
+	}
+	return time.UnixMicro(int64(math.Round(j.d.Expires * 1e6)))
 }
 
-func (j *job) TTL() int64 {
-	return j.d.Expires - time.Now().Unix()
+// TTL is negative once the lock has expired, and zero if no worker has the job.
+func (j *job) TTL() time.Duration {
+	expires := j.Expires()
+	if expires.IsZero() {
+		return 0
+	}
+	return time.Until(expires)
 }
 
 func (j *job) Retries() int {

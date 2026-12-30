@@ -86,6 +86,21 @@ func TestQueue_JobIsNotReplaced(t *testing.T) {
 	assert.Positive(t, tl)
 }
 
+func TestQueue_JobsAddedWithinASecondArePoppedInOrder(t *testing.T) {
+	c := newClientFlush()
+	defer c.Close()
+	q := c.Queue("test_queue")
+	// The jids must be ascending, because Redis happens to return ties in descending order
+	putJobs(t, q, 9)
+
+	jobs, err := q.Pop(9)
+	require.NoError(t, err)
+	require.Len(t, jobs, 9)
+	for i, j := range jobs {
+		assert.Equal(t, fmt.Sprintf("jid-%d", i), j.JID())
+	}
+}
+
 func TestQueue_UnencodableDataIsRejected(t *testing.T) {
 	c := newClientFlush()
 	defer c.Close()

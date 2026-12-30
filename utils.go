@@ -31,9 +31,9 @@ func generateUUID() (string, error) {
 	return string(dst[:]), nil
 }
 
-// returns a timestamp used in LUA calls
-func timestamp() int64 {
-	return time.Now().Unix()
+// timestamp returns the current time for Lua calls.
+func timestamp() float64 {
+	return float64(time.Now().UnixMicro()) / 1e6
 }
 
 // makes the first character of a string upper case

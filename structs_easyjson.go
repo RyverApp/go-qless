@@ -147,7 +147,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless1(in *jlexer.Lexer, out *jobD
 			if in.IsNull() {
 				in.Skip()
 			} else {
-				out.Expires = int64(in.Int64())
+				out.Expires = float64(in.Float64())
 			}
 		case "retries":
 			if in.IsNull() {
@@ -284,7 +284,7 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless1(out *jwriter.Writer, in job
 	{
 		const prefix string = ",\"expires\":"
 		out.RawString(prefix)
-		out.Int64(int64(in.Expires))
+		out.Float64(float64(in.Expires))
 	}
 	{
 		const prefix string = ",\"retries\":"

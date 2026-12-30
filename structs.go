@@ -12,7 +12,7 @@ type jobData struct {
 	Worker       string      `json:"worker"`
 	Tracked      bool        `json:"tracked"`
 	Priority     int         `json:"priority"`
-	Expires      int64       `json:"expires"`
+	Expires      float64     `json:"expires"`
 	Retries      int         `json:"retries"`
 	Remaining    int         `json:"remaining"`
 	Data         string      `json:"data"`

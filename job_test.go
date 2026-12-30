@@ -2,6 +2,7 @@ package qless
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -51,9 +52,15 @@ func TestJob_TTL(t *testing.T) {
 	workerNameStr = "worker-1"
 	j1, err := q.PopOne()
 	require.NoError(t, err)
-	assert.Condition(t, func() bool {
-		return j1.TTL() > 55
-	})
+	assert.InDelta(t, time.Minute, j1.TTL(), float64(5*time.Second))
+	assert.WithinDuration(t, time.Now().Add(time.Minute), j1.Expires(), 5*time.Second)
+
+	_, err = j1.Complete()
+	require.NoError(t, err)
+	j1, err = c.GetJob("jobTestDEF")
+	require.NoError(t, err)
+	assert.Zero(t, j1.TTL())
+	assert.Zero(t, j1.Expires())
 }
 
 func TestJob_Complete(t *testing.T) {
