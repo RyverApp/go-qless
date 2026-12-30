@@ -41,7 +41,6 @@ type Job interface {
 	Retry(delay int) (int, error)
 }
 
-//easyjson:json
 type job struct {
 	d *jobData
 	c *Client

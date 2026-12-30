@@ -4,7 +4,6 @@ package qless
 
 import (
 	json "encoding/json"
-
 	easyjson "github.com/mailru/easyjson"
 	jlexer "github.com/mailru/easyjson/jlexer"
 	jwriter "github.com/mailru/easyjson/jwriter"
@@ -18,7 +17,77 @@ var (
 	_ easyjson.Marshaler
 )
 
-func easyjson6a975c40DecodeGithubComRyverappGoQless(in *jlexer.Lexer, out *jobData) {
+func easyjson6a975c40DecodeGithubComRyverappGoQless(in *jlexer.Lexer, out *jobDataArray) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		in.Skip()
+		*out = nil
+	} else {
+		in.Delim('[')
+		if *out == nil {
+			if !in.IsDelim(']') {
+				*out = make(jobDataArray, 0, 0)
+			} else {
+				*out = jobDataArray{}
+			}
+		} else {
+			*out = (*out)[:0]
+		}
+		for !in.IsDelim(']') {
+			var v1 jobData
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				(v1).UnmarshalEasyJSON(in)
+			}
+			*out = append(*out, v1)
+			in.WantComma()
+		}
+		in.Delim(']')
+	}
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobDataArray) {
+	if in == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+		out.RawString("null")
+	} else {
+		out.RawByte('[')
+		for v2, v3 := range in {
+			if v2 > 0 {
+				out.RawByte(',')
+			}
+			(v3).MarshalEasyJSON(out)
+		}
+		out.RawByte(']')
+	}
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v jobDataArray) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson6a975c40EncodeGithubComRyverappGoQless(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v jobDataArray) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson6a975c40EncodeGithubComRyverappGoQless(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *jobDataArray) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson6a975c40DecodeGithubComRyverappGoQless(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *jobDataArray) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson6a975c40DecodeGithubComRyverappGoQless(l, v)
+}
+func easyjson6a975c40DecodeGithubComRyverappGoQless1(in *jlexer.Lexer, out *jobData) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -31,37 +100,80 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless(in *jlexer.Lexer, out *jobDa
 	for !in.IsDelim('}') {
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
-		if in.IsNull() {
-			in.Skip()
-			in.WantComma()
-			continue
-		}
 		switch key {
 		case "jid":
-			out.JID = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.JID = string(in.String())
+			}
 		case "klass":
-			out.Class = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Class = string(in.String())
+			}
 		case "state":
-			out.State = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.State = string(in.String())
+			}
 		case "queue":
-			out.Queue = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Queue = string(in.String())
+			}
 		case "worker":
-			out.Worker = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Worker = string(in.String())
+			}
 		case "tracked":
-			out.Tracked = bool(in.Bool())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Tracked = bool(in.Bool())
+			}
 		case "priority":
-			out.Priority = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Priority = int(in.Int())
+			}
 		case "expires":
-			out.Expires = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Expires = int64(in.Int64())
+			}
 		case "retries":
-			out.Retries = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Retries = int(in.Int())
+			}
 		case "remaining":
-			out.Remaining = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Remaining = int(in.Int())
+			}
 		case "data":
-			out.Data = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Data = string(in.String())
+			}
 		case "tags":
-			if data := in.Raw(); in.Ok() {
-				in.AddError((out.Tags).UnmarshalJSON(data))
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				if data := in.Raw(); in.Ok() {
+					in.AddError((out.Tags).UnmarshalJSON(data))
+				}
 			}
 		case "history":
 			if in.IsNull() {
@@ -79,9 +191,13 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless(in *jlexer.Lexer, out *jobDa
 					out.History = (out.History)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v1 History
-					(v1).UnmarshalEasyJSON(in)
-					out.History = append(out.History, v1)
+					var v4 History
+					if in.IsNull() {
+						in.Skip()
+					} else {
+						(v4).UnmarshalEasyJSON(in)
+					}
+					out.History = append(out.History, v4)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -94,15 +210,27 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless(in *jlexer.Lexer, out *jobDa
 				if out.Failure == nil {
 					out.Failure = new(Failure)
 				}
-				(*out.Failure).UnmarshalEasyJSON(in)
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					(*out.Failure).UnmarshalEasyJSON(in)
+				}
 			}
 		case "dependents":
-			if data := in.Raw(); in.Ok() {
-				in.AddError((out.Dependents).UnmarshalJSON(data))
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				if data := in.Raw(); in.Ok() {
+					in.AddError((out.Dependents).UnmarshalJSON(data))
+				}
 			}
 		case "dependencies":
-			if data := in.Raw(); in.Ok() {
-				in.AddError((out.Dependencies).UnmarshalJSON(data))
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				if data := in.Raw(); in.Ok() {
+					in.AddError((out.Dependencies).UnmarshalJSON(data))
+				}
 			}
 		default:
 			in.SkipRecursive()
@@ -114,7 +242,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless(in *jlexer.Lexer, out *jobDa
 		in.Consumed()
 	}
 }
-func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobData) {
+func easyjson6a975c40EncodeGithubComRyverappGoQless1(out *jwriter.Writer, in jobData) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -180,11 +308,11 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobD
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v2, v3 := range in.Tags {
-				if v2 > 0 {
+			for v5, v6 := range in.Tags {
+				if v5 > 0 {
 					out.RawByte(',')
 				}
-				out.String(string(v3))
+				out.String(string(v6))
 			}
 			out.RawByte(']')
 		}
@@ -196,11 +324,11 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobD
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v4, v5 := range in.History {
-				if v4 > 0 {
+			for v7, v8 := range in.History {
+				if v7 > 0 {
 					out.RawByte(',')
 				}
-				(v5).MarshalEasyJSON(out)
+				(v8).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -217,11 +345,11 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobD
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v6, v7 := range in.Dependents {
-				if v6 > 0 {
+			for v9, v10 := range in.Dependents {
+				if v9 > 0 {
 					out.RawByte(',')
 				}
-				out.String(string(v7))
+				out.String(string(v10))
 			}
 			out.RawByte(']')
 		}
@@ -233,11 +361,11 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobD
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v8, v9 := range in.Dependencies {
-				if v8 > 0 {
+			for v11, v12 := range in.Dependencies {
+				if v11 > 0 {
 					out.RawByte(',')
 				}
-				out.String(string(v9))
+				out.String(string(v12))
 			}
 			out.RawByte(']')
 		}
@@ -248,27 +376,27 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless(out *jwriter.Writer, in jobD
 // MarshalJSON supports json.Marshaler interface
 func (v jobData) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson6a975c40EncodeGithubComRyverappGoQless(&w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless1(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v jobData) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson6a975c40EncodeGithubComRyverappGoQless(w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless1(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *jobData) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson6a975c40DecodeGithubComRyverappGoQless(&r, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless1(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *jobData) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson6a975c40DecodeGithubComRyverappGoQless(l, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless1(l, v)
 }
-func easyjson6a975c40DecodeGithubComRyverappGoQless1(in *jlexer.Lexer, out *StatData) {
+func easyjson6a975c40DecodeGithubComRyverappGoQless2(in *jlexer.Lexer, out *StatData) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -281,14 +409,13 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless1(in *jlexer.Lexer, out *Stat
 	for !in.IsDelim('}') {
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
-		if in.IsNull() {
-			in.Skip()
-			in.WantComma()
-			continue
-		}
 		switch key {
 		case "count":
-			out.Count = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Count = int64(in.Int64())
+			}
 		case "histogram":
 			if in.IsNull() {
 				in.Skip()
@@ -305,17 +432,29 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless1(in *jlexer.Lexer, out *Stat
 					out.Histogram = (out.Histogram)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v10 int64
-					v10 = int64(in.Int64())
-					out.Histogram = append(out.Histogram, v10)
+					var v13 int64
+					if in.IsNull() {
+						in.Skip()
+					} else {
+						v13 = int64(in.Int64())
+					}
+					out.Histogram = append(out.Histogram, v13)
 					in.WantComma()
 				}
 				in.Delim(']')
 			}
 		case "mean":
-			out.Mean = float64(in.Float64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Mean = float64(in.Float64())
+			}
 		case "std":
-			out.Std = float64(in.Float64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Std = float64(in.Float64())
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -326,7 +465,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless1(in *jlexer.Lexer, out *Stat
 		in.Consumed()
 	}
 }
-func easyjson6a975c40EncodeGithubComRyverappGoQless1(out *jwriter.Writer, in StatData) {
+func easyjson6a975c40EncodeGithubComRyverappGoQless2(out *jwriter.Writer, in StatData) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -342,11 +481,11 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless1(out *jwriter.Writer, in Sta
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v11, v12 := range in.Histogram {
-				if v11 > 0 {
+			for v14, v15 := range in.Histogram {
+				if v14 > 0 {
 					out.RawByte(',')
 				}
-				out.Int64(int64(v12))
+				out.Int64(int64(v15))
 			}
 			out.RawByte(']')
 		}
@@ -367,27 +506,27 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless1(out *jwriter.Writer, in Sta
 // MarshalJSON supports json.Marshaler interface
 func (v StatData) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson6a975c40EncodeGithubComRyverappGoQless1(&w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless2(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v StatData) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson6a975c40EncodeGithubComRyverappGoQless1(w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless2(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *StatData) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson6a975c40DecodeGithubComRyverappGoQless1(&r, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless2(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *StatData) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson6a975c40DecodeGithubComRyverappGoQless1(l, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless2(l, v)
 }
-func easyjson6a975c40DecodeGithubComRyverappGoQless2(in *jlexer.Lexer, out *QueueStatistics) {
+func easyjson6a975c40DecodeGithubComRyverappGoQless3(in *jlexer.Lexer, out *QueueStatistics) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -400,22 +539,37 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless2(in *jlexer.Lexer, out *Queu
 	for !in.IsDelim('}') {
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
-		if in.IsNull() {
-			in.Skip()
-			in.WantComma()
-			continue
-		}
 		switch key {
 		case "failed":
-			out.Failed = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Failed = int64(in.Int64())
+			}
 		case "failures":
-			out.Failures = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Failures = int64(in.Int64())
+			}
 		case "retries":
-			out.Retries = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Retries = int64(in.Int64())
+			}
 		case "run":
-			(out.Run).UnmarshalEasyJSON(in)
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				(out.Run).UnmarshalEasyJSON(in)
+			}
 		case "wait":
-			(out.Wait).UnmarshalEasyJSON(in)
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				(out.Wait).UnmarshalEasyJSON(in)
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -426,7 +580,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless2(in *jlexer.Lexer, out *Queu
 		in.Consumed()
 	}
 }
-func easyjson6a975c40EncodeGithubComRyverappGoQless2(out *jwriter.Writer, in QueueStatistics) {
+func easyjson6a975c40EncodeGithubComRyverappGoQless3(out *jwriter.Writer, in QueueStatistics) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -461,27 +615,27 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless2(out *jwriter.Writer, in Que
 // MarshalJSON supports json.Marshaler interface
 func (v QueueStatistics) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson6a975c40EncodeGithubComRyverappGoQless2(&w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless3(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v QueueStatistics) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson6a975c40EncodeGithubComRyverappGoQless2(w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless3(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *QueueStatistics) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson6a975c40DecodeGithubComRyverappGoQless2(&r, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless3(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *QueueStatistics) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson6a975c40DecodeGithubComRyverappGoQless2(l, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless3(l, v)
 }
-func easyjson6a975c40DecodeGithubComRyverappGoQless3(in *jlexer.Lexer, out *QueueInfo) {
+func easyjson6a975c40DecodeGithubComRyverappGoQless4(in *jlexer.Lexer, out *QueueInfo) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -494,28 +648,55 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless3(in *jlexer.Lexer, out *Queu
 	for !in.IsDelim('}') {
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
-		if in.IsNull() {
-			in.Skip()
-			in.WantComma()
-			continue
-		}
 		switch key {
 		case "name":
-			out.Name = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Name = string(in.String())
+			}
 		case "paused":
-			out.Paused = bool(in.Bool())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Paused = bool(in.Bool())
+			}
 		case "waiting":
-			out.Waiting = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Waiting = int(in.Int())
+			}
 		case "running":
-			out.Running = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Running = int(in.Int())
+			}
 		case "stalled":
-			out.Stalled = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Stalled = int(in.Int())
+			}
 		case "scheduled":
-			out.Scheduled = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Scheduled = int(in.Int())
+			}
 		case "recurring":
-			out.Recurring = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Recurring = int(in.Int())
+			}
 		case "depends":
-			out.Depends = int(in.Int())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Depends = int(in.Int())
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -526,7 +707,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless3(in *jlexer.Lexer, out *Queu
 		in.Consumed()
 	}
 }
-func easyjson6a975c40EncodeGithubComRyverappGoQless3(out *jwriter.Writer, in QueueInfo) {
+func easyjson6a975c40EncodeGithubComRyverappGoQless4(out *jwriter.Writer, in QueueInfo) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -576,27 +757,27 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless3(out *jwriter.Writer, in Que
 // MarshalJSON supports json.Marshaler interface
 func (v QueueInfo) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson6a975c40EncodeGithubComRyverappGoQless3(&w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless4(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v QueueInfo) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson6a975c40EncodeGithubComRyverappGoQless3(w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless4(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *QueueInfo) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson6a975c40DecodeGithubComRyverappGoQless3(&r, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless4(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *QueueInfo) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson6a975c40DecodeGithubComRyverappGoQless3(l, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless4(l, v)
 }
-func easyjson6a975c40DecodeGithubComRyverappGoQless4(in *jlexer.Lexer, out *History) {
+func easyjson6a975c40DecodeGithubComRyverappGoQless5(in *jlexer.Lexer, out *History) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -609,20 +790,31 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless4(in *jlexer.Lexer, out *Hist
 	for !in.IsDelim('}') {
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
-		if in.IsNull() {
-			in.Skip()
-			in.WantComma()
-			continue
-		}
 		switch key {
 		case "when":
-			out.When = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.When = int64(in.Int64())
+			}
 		case "q":
-			out.Queue = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Queue = string(in.String())
+			}
 		case "what":
-			out.What = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.What = string(in.String())
+			}
 		case "worker":
-			out.Worker = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Worker = string(in.String())
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -633,7 +825,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless4(in *jlexer.Lexer, out *Hist
 		in.Consumed()
 	}
 }
-func easyjson6a975c40EncodeGithubComRyverappGoQless4(out *jwriter.Writer, in History) {
+func easyjson6a975c40EncodeGithubComRyverappGoQless5(out *jwriter.Writer, in History) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -663,27 +855,27 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless4(out *jwriter.Writer, in His
 // MarshalJSON supports json.Marshaler interface
 func (v History) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson6a975c40EncodeGithubComRyverappGoQless4(&w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless5(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v History) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson6a975c40EncodeGithubComRyverappGoQless4(w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless5(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *History) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson6a975c40DecodeGithubComRyverappGoQless4(&r, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless5(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *History) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson6a975c40DecodeGithubComRyverappGoQless4(l, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless5(l, v)
 }
-func easyjson6a975c40DecodeGithubComRyverappGoQless5(in *jlexer.Lexer, out *Failure) {
+func easyjson6a975c40DecodeGithubComRyverappGoQless6(in *jlexer.Lexer, out *Failure) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -696,20 +888,31 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless5(in *jlexer.Lexer, out *Fail
 	for !in.IsDelim('}') {
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
-		if in.IsNull() {
-			in.Skip()
-			in.WantComma()
-			continue
-		}
 		switch key {
 		case "group":
-			out.Group = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Group = string(in.String())
+			}
 		case "message":
-			out.Message = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Message = string(in.String())
+			}
 		case "when":
-			out.When = int64(in.Int64())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.When = int64(in.Int64())
+			}
 		case "worker":
-			out.Worker = string(in.String())
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Worker = string(in.String())
+			}
 		default:
 			in.SkipRecursive()
 		}
@@ -720,7 +923,7 @@ func easyjson6a975c40DecodeGithubComRyverappGoQless5(in *jlexer.Lexer, out *Fail
 		in.Consumed()
 	}
 }
-func easyjson6a975c40EncodeGithubComRyverappGoQless5(out *jwriter.Writer, in Failure) {
+func easyjson6a975c40EncodeGithubComRyverappGoQless6(out *jwriter.Writer, in Failure) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -750,23 +953,23 @@ func easyjson6a975c40EncodeGithubComRyverappGoQless5(out *jwriter.Writer, in Fai
 // MarshalJSON supports json.Marshaler interface
 func (v Failure) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson6a975c40EncodeGithubComRyverappGoQless5(&w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless6(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Failure) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson6a975c40EncodeGithubComRyverappGoQless5(w, v)
+	easyjson6a975c40EncodeGithubComRyverappGoQless6(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Failure) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson6a975c40DecodeGithubComRyverappGoQless5(&r, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless6(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Failure) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson6a975c40DecodeGithubComRyverappGoQless5(l, v)
+	easyjson6a975c40DecodeGithubComRyverappGoQless6(l, v)
 }
