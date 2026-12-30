@@ -1,7 +1,9 @@
 package qless
 
 import (
+	"net"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -48,4 +50,44 @@ func TestClient_CompletedIsPaged(t *testing.T) {
 	page, err := c.Completed(1, 2)
 	require.NoError(t, err)
 	assert.Equal(t, all[1:3], page)
+}
+
+func TestDial_ReusesConnectionsUnlessDisabled(t *testing.T) {
+	for name, tc := range map[string]struct {
+		opts []dialOptionFn
+		idle int
+	}{
+		"default":  {nil, 1},
+		"disabled": {[]dialOptionFn{DialMaxIdle(0)}, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, err := Dial(redisHost, redisPort, tc.opts...)
+			require.NoError(t, err)
+			defer c.Close()
+			for range 3 {
+				_, err := c.Queue("test_queue").Len()
+				require.NoError(t, err)
+			}
+			assert.Equal(t, tc.idle, c.pool.IdleCount())
+		})
+	}
+}
+
+func TestDial_ReadTimeout(t *testing.T) {
+	// Accepts connections without ever replying
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer func() { _ = l.Close() }()
+	// Resets the connection, so that this fails rather than hangs if the timeout doesn't work
+	time.AfterFunc(time.Second, func() { _ = l.Close() })
+	host, port, err := net.SplitHostPort(l.Addr().String())
+	require.NoError(t, err)
+	c, err := Dial(host, port, DialReadTimeout(50*time.Millisecond))
+	require.NoError(t, err)
+	defer c.Close()
+
+	_, err = c.Queue("test_queue").Len()
+	var ne net.Error
+	require.ErrorAs(t, err, &ne)
+	assert.True(t, ne.Timeout(), err.Error())
 }

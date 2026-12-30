@@ -39,6 +39,23 @@ func TestEvents_ConnectionIsReusableAfterClose(t *testing.T) {
 	assert.LessOrEqual(t, c.pool.ActiveCount(), 3)
 }
 
+func TestEvents_ReadTimeoutDoesNotApply(t *testing.T) {
+	newClientFlush().Close()
+	c, err := Dial(redisHost, redisPort, DialDatabase(redisDB), DialReadTimeout(200*time.Millisecond))
+	require.NoError(t, err)
+	defer c.Close()
+	ch := make(chan any, 100)
+	require.NoError(t, c.Events().Subscribe(ch))
+
+	time.Sleep(500 * time.Millisecond)
+	_, err = c.Queue("test_queue").Put("class", "data")
+	require.NoError(t, err)
+	waitForEvent(t, ch, func(v any) bool {
+		_, ok := v.(redis.Message)
+		return ok
+	})
+}
+
 func waitForEvent(t *testing.T, ch <-chan any, match func(any) bool) {
 	t.Helper()
 	timeout := time.After(5 * time.Second)

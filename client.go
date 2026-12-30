@@ -32,6 +32,8 @@ type dialOptions struct {
 	maxActive       int
 	minPingInterval time.Duration
 	connectTimeout  time.Duration
+	readTimeout     time.Duration
+	writeTimeout    time.Duration
 }
 
 type dialOptionFn func(o *dialOptions)
@@ -44,7 +46,7 @@ func DialDatabase(v int) dialOptionFn {
 	}
 }
 
-// DialMaxIdle specifies the maximum number of idle connections in the pool
+// DialMaxIdle specifies the maximum number of idle connections in the pool. It defaults to 3. With 0, every command opens a new connection.
 func DialMaxIdle(v int) dialOptionFn {
 	return func(o *dialOptions) {
 		o.maxIdle = v
@@ -75,6 +77,21 @@ func DialConnectTimeout(v time.Duration) dialOptionFn {
 	}
 }
 
+// DialReadTimeout specifies how long to wait for the reply to a command. It defaults to 10 seconds, and 0 means no limit. Redis may
+// still have run a command that timed out. Events aren't affected.
+func DialReadTimeout(v time.Duration) dialOptionFn {
+	return func(o *dialOptions) {
+		o.readTimeout = v
+	}
+}
+
+// DialWriteTimeout specifies how long sending a command can take. It defaults to 10 seconds, and 0 means no limit.
+func DialWriteTimeout(v time.Duration) dialOptionFn {
+	return func(o *dialOptions) {
+		o.writeTimeout = v
+	}
+}
+
 func NewClient(pool *redis.Pool) *Client {
 	return &Client{
 		pool:   pool,
@@ -84,7 +101,14 @@ func NewClient(pool *redis.Pool) *Client {
 }
 
 func Dial(host, port string, opts ...dialOptionFn) (*Client, error) {
-	opt := &dialOptions{connectTimeout: time.Second, minPingInterval: time.Minute, idleTimeout: 30 * time.Minute}
+	opt := &dialOptions{
+		maxIdle:         3,
+		idleTimeout:     30 * time.Minute,
+		minPingInterval: time.Minute,
+		connectTimeout:  time.Second,
+		readTimeout:     10 * time.Second,
+		writeTimeout:    10 * time.Second,
+	}
 	for _, fn := range opts {
 		fn(opt)
 	}
@@ -99,6 +123,8 @@ func Dial(host, port string, opts ...dialOptionFn) (*Client, error) {
 		Dial: func() (redis.Conn, error) {
 			cn, err := redis.Dial("tcp", addr,
 				redis.DialConnectTimeout(opt.connectTimeout),
+				redis.DialReadTimeout(opt.readTimeout),
+				redis.DialWriteTimeout(opt.writeTimeout),
 				redis.DialDatabase(opt.db),
 			)
 			if err != nil {

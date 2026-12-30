@@ -79,7 +79,8 @@ func (e *Events) run(psc *redis.PubSubConn) {
 	// Closing returns the connection to the pool, which reads from it, so this must wait until nothing else is receiving.
 	defer func() { _ = psc.Conn.Close() }()
 
-	for e.dispatch(psc, psc.Receive()) {
+	// Events can be any time apart, so the connection's read timeout must not apply.
+	for e.dispatch(psc, psc.ReceiveWithTimeout(0)) {
 	}
 }
 
