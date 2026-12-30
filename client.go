@@ -77,8 +77,9 @@ func DialConnectTimeout(v time.Duration) dialOptionFn {
 
 func NewClient(pool *redis.Pool) *Client {
 	return &Client{
-		pool: pool,
-		lua:  redis.NewScript(0, qlessLua),
+		pool:   pool,
+		events: &Events{pool: pool},
+		lua:    redis.NewScript(0, qlessLua),
 	}
 }
 
@@ -116,17 +117,13 @@ func Dial(host, port string, opts ...dialOptionFn) (*Client, error) {
 		},
 	}
 
-	return &Client{
-		pool: pool,
-		own:  true,
-		lua:  redis.NewScript(0, qlessLua),
-	}, nil
+	c := NewClient(pool)
+	c.own = true
+	return c, nil
 }
 
 func (c *Client) Close() {
-	if c.events != nil {
-		c.events.Close()
-	}
+	c.events.Close()
 
 	if c.own && c.pool != nil {
 		_ = c.pool.Close()
@@ -135,10 +132,6 @@ func (c *Client) Close() {
 }
 
 func (c *Client) Events() *Events {
-	if c.events != nil {
-		return c.events
-	}
-	c.events = &Events{pool: c.pool}
 	return c.events
 }
 
@@ -239,17 +232,7 @@ func (c *Client) GetRecurringJob(jid string) (*RecurringJob, error) {
 }
 
 func (c *Client) Completed(start, count int) ([]string, error) {
-	reply, err := redis.Values(c.Do("jobs", timestamp(), "complete", start, count))
-	if err != nil {
-		return nil, err
-	}
-
-	ret := []string{}
-	for _, val := range reply {
-		s, _ := redis.String(val, err)
-		ret = append(ret, s)
-	}
-	return ret, err
+	return redis.Strings(c.Do("jobs", timestamp(), "complete", start, count))
 }
 
 func (c *Client) Tagged(tag string, start, count int) (*TaggedReply, error) {

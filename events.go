@@ -1,6 +1,7 @@
 package qless
 
 import (
+	"slices"
 	"sync"
 
 	"github.com/gomodule/redigo/redis"
@@ -49,13 +50,13 @@ func (e *Events) Unsubscribe(ch chan<- any) {
 }
 
 func (e *Events) start() error {
-	psc := redis.PubSubConn{Conn: e.pool.Get()}
+	psc := &redis.PubSubConn{Conn: e.pool.Get()}
 	if err := psc.Subscribe(channels...); err != nil {
 		_ = psc.Conn.Close()
 		return err
 	}
 
-	e.c = &psc
+	e.c = psc
 	go e.run(psc)
 
 	return nil
@@ -65,56 +66,58 @@ func (e *Events) Close() {
 	e.l.Lock()
 	defer e.l.Unlock()
 
-	if e.subscribers != nil {
-		for _, ch := range e.subscribers {
-			close(ch)
-		}
-		e.subscribers = nil
-	}
+	e.closeSubscribers()
 
 	if e.c != nil {
+		// Only run may read from or close the connection, and the reply to this wakes it up to do so.
 		_ = e.c.Unsubscribe()
-		_ = e.c.Conn.Close()
 		e.c = nil
 	}
 }
 
-func (e *Events) run(psc redis.PubSubConn) {
-	defer func() {
-		e.Close()
-	}()
+func (e *Events) run(psc *redis.PubSubConn) {
+	// Closing returns the connection to the pool, which reads from it, so this must wait until nothing else is receiving.
+	defer func() { _ = psc.Conn.Close() }()
 
-	running := true
-	for running {
-		val := psc.Receive()
-		if _, ok := val.(error); ok {
-			running = false
-		}
-
-		e.l.Lock()
-		sub := e.subscribers
-		oldLen := len(sub)
-		for i := 0; i < len(sub); i++ {
-			ch := sub[i]
-			select {
-			case ch <- val:
-			default:
-				// blocking channels are removed
-				close(ch)
-				e := len(sub) - 1
-				sub[i] = sub[e]
-				sub[e] = nil
-				sub = sub[:e]
-			}
-		}
-		switch len(sub) {
-		case 0:
-			running = false
-			e.subscribers = nil
-		case oldLen: // do nothing
-		default:
-			e.subscribers = sub
-		}
-		e.l.Unlock()
+	for e.dispatch(psc, psc.Receive()) {
 	}
+}
+
+// dispatch sends val to the subscribers and reports whether to keep receiving from psc.
+func (e *Events) dispatch(psc *redis.PubSubConn, val any) bool {
+	e.l.Lock()
+	defer e.l.Unlock()
+
+	// Close was called, and any current subscribers belong to a newer connection.
+	if e.c != psc {
+		return false
+	}
+
+	e.subscribers = slices.DeleteFunc(e.subscribers, func(ch chan<- any) bool {
+		select {
+		case ch <- val:
+			return false
+		default:
+			// blocking channels are removed
+			close(ch)
+			return true
+		}
+	})
+
+	if _, ok := val.(error); ok {
+		e.closeSubscribers()
+	}
+
+	if len(e.subscribers) == 0 {
+		e.c = nil
+		return false
+	}
+	return true
+}
+
+func (e *Events) closeSubscribers() {
+	for _, ch := range e.subscribers {
+		close(ch)
+	}
+	e.subscribers = nil
 }
