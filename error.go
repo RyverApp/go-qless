@@ -1,6 +1,7 @@
 package qless
 
 import (
+	"errors"
 	"regexp"
 	"strconv"
 	"strings"
@@ -38,6 +39,6 @@ func parseError(in error) error {
 }
 
 func IsJobLost(err error) bool {
-	c, ok := err.(*CommandError)
+	c, ok := errors.AsType[*CommandError](err)
 	return ok && strings.Contains(c.Message, "given out to another worker")
 }

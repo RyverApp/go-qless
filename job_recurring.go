@@ -9,7 +9,7 @@ type RecurringJob struct {
 	Tags     StringSlice
 	Jid      string
 	Retries  int
-	Data     interface{}
+	Data     any
 	Queue    string
 	Interval int
 	Count    int
@@ -19,8 +19,8 @@ type RecurringJob struct {
 	c *Client
 }
 
-func (r *RecurringJob) Update(opts map[string]interface{}) {
-	args := []interface{}{"recur", timestamp(), "update", r.Jid}
+func (r *RecurringJob) Update(opts map[string]any) {
+	args := []any{"recur", timestamp(), "update", r.Jid}
 
 	vOf := reflect.ValueOf(r).Elem()
 	for key, value := range opts {
@@ -36,21 +36,19 @@ func (r *RecurringJob) Update(opts map[string]interface{}) {
 		}
 	}
 
-	r.c.Do(args...)
+	_, _ = r.c.Do(args...)
 }
 
 func (r *RecurringJob) Cancel() {
-	r.c.Do("recur", timestamp(), "off", r.Jid)
+	_, _ = r.c.Do("recur", timestamp(), "off", r.Jid)
 }
 
-func (r *RecurringJob) Tag(tags ...interface{}) {
-	args := []interface{}{"recur", timestamp(), "tag", r.Jid}
-	args = append(args, tags...)
-	r.c.Do(args...)
+func (r *RecurringJob) Tag(tags ...any) {
+	args := append([]any{"recur", timestamp(), "tag", r.Jid}, tags...)
+	_, _ = r.c.Do(args...)
 }
 
-func (r *RecurringJob) Untag(tags ...interface{}) {
-	args := []interface{}{"recur", timestamp(), "untag", r.Jid}
-	args = append(args, tags...)
-	r.c.Do(args...)
+func (r *RecurringJob) Untag(tags ...any) {
+	args := append([]any{"recur", timestamp(), "untag", r.Jid}, tags...)
+	_, _ = r.c.Do(args...)
 }

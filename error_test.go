@@ -5,16 +5,16 @@ import (
 
 	"github.com/gomodule/redigo/redis"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseError_ReturnsCommandError(t *testing.T) {
 	in := redis.Error("ERR Error running script (call to f_986f06a650a32caeb31e59be88090194251ac657): @user_script:883: user_script:883: Heartbeat(): Job given out to another worker: worker-2")
 	err := parseError(in)
-	if assert.IsType(t, &CommandError{}, err) {
-		se := err.(*CommandError)
-		assert.Equal(t, "Heartbeat", se.Area)
-		assert.Equal(t, "Job given out to another worker: worker-2", se.Message)
-	}
+	var ce *CommandError
+	require.ErrorAs(t, err, &ce)
+	assert.Equal(t, "Heartbeat", ce.Area)
+	assert.Equal(t, "Job given out to another worker: worker-2", ce.Message)
 }
 
 func TestIsJobLost(t *testing.T) {

@@ -1,4 +1,6 @@
-// reference: https://github.com/seomoz/qless-py
+// Package qless is a client for Qless, a Redis-based job queue.
+//
+// Reference: https://github.com/RyverApp/qless-core
 package qless
 
 import (
@@ -12,16 +14,7 @@ import (
 	"github.com/mailru/easyjson"
 )
 
-// type Opts map[string]interface{}
-
-// func (o Opts) Get(name string, dfault interface{}) interface{} {
-//   if v, ok := o[name]; ok {
-//     return v
-//   }
-//   return dfault
-// }
-
-// represents a string slice with special json unmarshalling
+// StringSlice is a string slice with special json unmarshalling
 type StringSlice []string
 
 var workerNameStr string
@@ -59,7 +52,7 @@ func (s *StringSlice) UnmarshalJSON(data []byte) error {
 
 // marshals a value. if the value happens to be
 // a string or []byte, just return it.
-func marshal(i interface{}) (r []byte) {
+func marshal(i any) (r []byte) {
 	var err error
 	if m, ok := i.(easyjson.Marshaler); ok {
 		r, err = easyjson.Marshal(m)
@@ -70,10 +63,10 @@ func marshal(i interface{}) (r []byte) {
 	if err != nil {
 		return nil
 	}
-	return
+	return r
 }
 
-func unmarshal(data []byte, v interface{}) error {
+func unmarshal(data []byte, v any) error {
 	if m, ok := v.(easyjson.Unmarshaler); ok {
 		return easyjson.Unmarshal(data, m)
 	}
@@ -86,11 +79,11 @@ func unmarshal(data []byte, v interface{}) error {
 // reply to boolean as follows:
 //
 //	Reply type      Result
+//	nil             false, ErrNil
 //	integer         value != 0, nil
 //	bulk            strconv.ParseBool(reply) or r != "False", nil
-//	nil             false, ErrNil
 //	other           false, error
-func Bool(reply interface{}, err error) (bool, error) {
+func Bool(reply any, err error) (bool, error) {
 	if err != nil {
 		return false, err
 	}
@@ -99,11 +92,10 @@ func Bool(reply interface{}, err error) (bool, error) {
 		return reply != 0, nil
 	case []byte:
 		r := string(reply)
-		b, err := strconv.ParseBool(r)
-		if err != nil {
-			return r != "False", nil
+		if b, err := strconv.ParseBool(r); err == nil {
+			return b, nil
 		}
-		return b, err
+		return r != "False", nil
 	case nil:
 		return false, redis.ErrNil
 	case redis.Error:

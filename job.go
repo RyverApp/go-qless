@@ -24,7 +24,7 @@ type Job interface {
 	Retries() int
 	Remaining() int
 	Data() string
-	UnmarshalData(v interface{}) error
+	UnmarshalData(v any) error
 	Tags() []string
 	History() []History
 	Failure() *Failure
@@ -94,7 +94,7 @@ func (j *job) Data() string {
 	return j.d.Data
 }
 
-func (j *job) UnmarshalData(v interface{}) error {
+func (j *job) UnmarshalData(v any) error {
 	return unmarshal([]byte(j.d.Data), v)
 }
 
@@ -148,9 +148,9 @@ func (j *job) HeartbeatWithNoData() (bool, error) {
 	return Bool(j.c.Do("heartbeat", timestamp(), j.d.JID, j.d.Worker))
 }
 
-// Cancels this job
+// Cancel cancels this job
 func (j *job) Cancel() {
-	j.c.Do("cancel", timestamp(), j.d.JID)
+	_, _ = j.c.Do("cancel", timestamp(), j.d.JID)
 }
 
 // Track this job
@@ -163,15 +163,13 @@ func (j *job) Untrack() (bool, error) {
 	return Bool(j.c.Do("track", timestamp(), "untrack", j.d.JID))
 }
 
-func (j *job) AddTags(tags ...interface{}) (string, error) {
-	args := []interface{}{"tag", timestamp(), "add", j.d.JID}
-	args = append(args, tags...)
+func (j *job) AddTags(tags ...any) (string, error) {
+	args := append([]any{"tag", timestamp(), "add", j.d.JID}, tags...)
 	return redis.String(j.c.Do(args...))
 }
 
-func (j *job) RemoveTags(tags ...interface{}) (string, error) {
-	args := []interface{}{"tag", timestamp(), "remove", j.d.JID}
-	args = append(args, tags...)
+func (j *job) RemoveTags(tags ...any) (string, error) {
+	args := append([]any{"tag", timestamp(), "remove", j.d.JID}, tags...)
 	return redis.String(j.c.Do(args...))
 }
 
@@ -179,14 +177,12 @@ func (j *job) Retry(delay int) (int, error) {
 	return redis.Int(j.c.Do("retry", timestamp(), j.d.JID, j.d.Queue, j.d.Worker, delay))
 }
 
-func (j *job) Depend(jids ...interface{}) (string, error) {
-	args := []interface{}{"depends", timestamp(), j.d.JID, "on"}
-	args = append(args, jids...)
+func (j *job) Depend(jids ...any) (string, error) {
+	args := append([]any{"depends", timestamp(), j.d.JID, "on"}, jids...)
 	return redis.String(j.c.Do(args...))
 }
 
-func (j *job) Undepend(jids ...interface{}) (string, error) {
-	args := []interface{}{"depends", timestamp(), j.d.JID, "off"}
-	args = append(args, jids...)
+func (j *job) Undepend(jids ...any) (string, error) {
+	args := append([]any{"depends", timestamp(), j.d.JID, "off"}, jids...)
 	return redis.String(j.c.Do(args...))
 }

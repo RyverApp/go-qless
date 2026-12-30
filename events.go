@@ -12,12 +12,12 @@ type Events struct {
 	// locks following
 	l           sync.Mutex
 	c           *redis.PubSubConn
-	subscribers []chan<- interface{}
+	subscribers []chan<- any
 }
 
-var channels = []interface{}{"ql:log", "ql:canceled", "ql:completed", "ql:failed", "ql:popped", "ql:stalled", "ql:put", "ql:track", "ql:untrack"}
+var channels = []any{"ql:log", "ql:canceled", "ql:completed", "ql:failed", "ql:popped", "ql:stalled", "ql:put", "ql:track", "ql:untrack"}
 
-func (e *Events) Subscribe(ch chan<- interface{}) error {
+func (e *Events) Subscribe(ch chan<- any) error {
 	e.l.Lock()
 	defer e.l.Unlock()
 
@@ -29,7 +29,7 @@ func (e *Events) Subscribe(ch chan<- interface{}) error {
 	return nil
 }
 
-func (e *Events) Unsubscribe(ch chan<- interface{}) {
+func (e *Events) Unsubscribe(ch chan<- any) {
 	e.l.Lock()
 	defer e.l.Unlock()
 
@@ -51,7 +51,7 @@ func (e *Events) Unsubscribe(ch chan<- interface{}) {
 func (e *Events) start() error {
 	psc := redis.PubSubConn{Conn: e.pool.Get()}
 	if err := psc.Subscribe(channels...); err != nil {
-		psc.Conn.Close()
+		_ = psc.Conn.Close()
 		return err
 	}
 
@@ -73,8 +73,8 @@ func (e *Events) Close() {
 	}
 
 	if e.c != nil {
-		e.c.Unsubscribe()
-		e.c.Conn.Close()
+		_ = e.c.Unsubscribe()
+		_ = e.c.Conn.Close()
 		e.c = nil
 	}
 }

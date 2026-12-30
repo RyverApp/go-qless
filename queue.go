@@ -13,13 +13,13 @@ type Queue interface {
 	CancelAll()
 	Pause()
 	Resume()
-	Put(class string, data interface{}, opt ...putOptionFn) (string, error)
-	PutOrReplace(class string, jid string, data interface{}, opt ...putOptionFn) (int64, error)
+	Put(class string, data any, opt ...putOptionFn) (string, error)
+	PutOrReplace(class, jid string, data any, opt ...putOptionFn) (int64, error)
 	PopOne() (j Job, err error)
 	Pop(count int) ([]Job, error)
-	Recur(class string, data interface{}, interval int, opt ...putOptionFn) (string, error)
+	Recur(class string, data any, interval int, opt ...putOptionFn) (string, error)
 	Len() (int64, error)
-	Stats(time.Time) (*QueueStatistics, error)
+	Stats(d time.Time) (*QueueStatistics, error)
 }
 
 type queue struct {
@@ -33,11 +33,11 @@ func (q *queue) Name() string {
 }
 
 func (q *queue) Info() QueueInfo {
-	q.c.queueInfo(q.name, &q.info)
+	_ = q.c.queueInfo(q.name, &q.info)
 	return q.info
 }
 
-func (q *queue) Jobs(state string, start, count int) ([]string, error) {
+func (q *queue) Jobs(state string, _, _ int) ([]string, error) {
 	reply, err := redis.Values(q.c.Do("jobs", timestamp(), state, q.name))
 	if err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func (q *queue) Jobs(state string, start, count int) ([]string, error) {
 	return ret, err
 }
 
-// Cancel all jobs in this queue
+// CancelAll cancels all jobs in this queue
 func (q *queue) CancelAll() {
 	for _, state := range jobStates {
 		var jids []string
@@ -72,17 +72,17 @@ func (q *queue) CancelAll() {
 }
 
 func (q *queue) Pause() {
-	q.c.Do("pause", timestamp(), q.name)
+	_, _ = q.c.Do("pause", timestamp(), q.name)
 }
 
 func (q *queue) Resume() {
-	q.c.Do("unpause", timestamp(), q.name)
+	_, _ = q.c.Do("unpause", timestamp(), q.name)
 }
 
 type putData struct {
 	jid   string
 	delay int
-	args  []interface{}
+	args  []any
 }
 
 func newPutData() putData {
@@ -97,7 +97,7 @@ func (p *putData) setOptions(opt []putOptionFn) (err error) {
 	if p.jid == "" {
 		p.jid, err = generateUUID()
 	}
-	return
+	return err
 }
 
 type putOptionFn func(d *putData)
@@ -162,25 +162,24 @@ func WithInterval(v float32) putOptionFn {
 }
 
 // Put enqueues a job to the named queue
-func (q *queue) Put(class string, data interface{}, opt ...putOptionFn) (string, error) {
+func (q *queue) Put(class string, data any, opt ...putOptionFn) (string, error) {
 	pd := newPutData()
 	if err := pd.setOptions(opt); err != nil {
 		return "", err
 	}
-	args := []interface{}{"put", timestamp(), "", q.name, pd.jid, class, marshal(data), pd.delay}
-	args = append(args, pd.args...)
+	args := append([]any{"put", timestamp(), "", q.name, pd.jid, class, marshal(data), pd.delay}, pd.args...)
 
 	return redis.String(q.c.Do(args...))
 }
 
-// Put enqueues a job to the named queue
-func (q *queue) PutOrReplace(class string, jid string, data interface{}, opt ...putOptionFn) (int64, error) {
+// PutOrReplace enqueues a job to the named queue, replacing any existing job with the same jid unless a worker is running it.
+// It returns -1 if the job was enqueued, or otherwise the whole number of seconds until the running job's lock expires.
+func (q *queue) PutOrReplace(class, jid string, data any, opt ...putOptionFn) (int64, error) {
 	pd := newPutData()
 	if err := pd.setOptions(opt); err != nil {
 		return -1, err
 	}
-	args := []interface{}{"put", timestamp(), "", q.name, jid, class, marshal(data), pd.delay}
-	args = append(args, pd.args...)
+	args := append([]any{"put", timestamp(), "", q.name, jid, class, marshal(data), pd.delay}, pd.args...)
 	args = append(args, "replace", 0)
 
 	r, err := q.c.Do(args...)
@@ -195,14 +194,12 @@ func (q *queue) PutOrReplace(class string, jid string, data interface{}, opt ...
 	return -1, nil
 }
 
-func (q *queue) Recur(class string, data interface{}, interval int, opt ...putOptionFn) (string, error) {
+func (q *queue) Recur(class string, data any, interval int, opt ...putOptionFn) (string, error) {
 	pd := newPutData()
 	if err := pd.setOptions(opt); err != nil {
 		return "", err
 	}
-
-	args := []interface{}{"recur", timestamp(), "on", q.name, pd.jid, class, marshal(data), "interval", interval, pd.delay}
-	args = append(args, pd.args...)
+	args := append([]any{"recur", timestamp(), "on", q.name, pd.jid, class, marshal(data), "interval", interval, pd.delay}, pd.args...)
 
 	return redis.String(q.c.Do(args...))
 }
@@ -213,7 +210,7 @@ func (q *queue) PopOne() (j Job, err error) {
 	if jobs, err = q.Pop(1); err == nil && len(jobs) == 1 {
 		j = jobs[0]
 	}
-	return
+	return j, err
 }
 
 // Put a recurring job in this queue

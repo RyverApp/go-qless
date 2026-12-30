@@ -129,7 +129,7 @@ func (c *Client) Close() {
 	}
 
 	if c.own && c.pool != nil {
-		c.pool.Close()
+		_ = c.pool.Close()
 		c.pool = nil
 	}
 }
@@ -142,13 +142,13 @@ func (c *Client) Events() *Events {
 	return c.events
 }
 
-func scriptReply(reply interface{}, err error) (interface{}, error) {
+func scriptReply(reply any, err error) (any, error) {
 	return reply, parseError(err)
 }
 
-func (c *Client) Do(args ...interface{}) (interface{}, error) {
+func (c *Client) Do(args ...any) (any, error) {
 	cn := c.pool.Get()
-	defer cn.Close()
+	defer func() { _ = cn.Close() }()
 	return scriptReply(c.lua.Do(cn, args...))
 }
 
@@ -157,7 +157,7 @@ func (c *Client) Queue(name string) Queue {
 }
 
 func (c *Client) Queues() (queues []Queue, err error) {
-	args := []interface{}{"queues", timestamp()}
+	args := []any{"queues", timestamp()}
 	data, err := redis.Bytes(c.Do(args...))
 	if err != nil {
 		return nil, err
@@ -177,7 +177,7 @@ func (c *Client) Queues() (queues []Queue, err error) {
 }
 
 func (c *Client) queueInfo(name string, info *QueueInfo) error {
-	args := []interface{}{"queues", timestamp(), name}
+	args := []any{"queues", timestamp(), name}
 	data, err := redis.Bytes(c.Do(args...))
 	if err != nil {
 		return err
@@ -196,14 +196,14 @@ func (c *Client) Untrack(jid string) (bool, error) {
 	return Bool(c.Do("track", timestamp(), 0, "untrack", jid))
 }
 
-// Returns all the tracked jobs
+// Tracked returns all the tracked jobs
 func (c *Client) Tracked() (string, error) {
 	return redis.String(c.Do("track", timestamp()))
 }
 
-func (c *Client) Get(jid string) (interface{}, error) {
+func (c *Client) Get(jid string) (any, error) {
 	job, err := c.GetJob(jid)
-	if err == redis.ErrNil {
+	if errors.Is(err, redis.ErrNil) {
 		rjob, err := c.GetRecurringJob(jid)
 		return rjob, err
 	}
@@ -238,7 +238,7 @@ func (c *Client) GetRecurringJob(jid string) (*RecurringJob, error) {
 	return job, err
 }
 
-func (c *Client) Completed(start, count int) ([]string, error) {
+func (c *Client) Completed(_, _ int) ([]string, error) {
 	reply, err := redis.Values(c.Do("jobs", timestamp(), "complete"))
 	if err != nil {
 		return nil, err
@@ -280,7 +280,7 @@ func (c *Client) GetConfig(option string) (string, error) {
 			contentStr = strconv.Itoa(int(contentInt64))
 		}
 	default:
-		err = errors.New("The redis return type is not []uint8 or int64")
+		err = errors.New("the redis return type is not []uint8 or int64")
 	}
 	if err != nil {
 		return "", err
@@ -289,7 +289,7 @@ func (c *Client) GetConfig(option string) (string, error) {
 	return contentStr, err
 }
 
-func (c *Client) SetConfig(option string, value interface{}) {
+func (c *Client) SetConfig(option string, value any) {
 	reply, err := c.Do("config.set", timestamp(), option, value)
 	if err != nil {
 		fmt.Println("setconfig, c.Do fail. interface:", reply, " err:", err)
@@ -297,5 +297,5 @@ func (c *Client) SetConfig(option string, value interface{}) {
 }
 
 func (c *Client) UnsetConfig(option string) {
-	c.Do("config.unset", timestamp(), option)
+	_, _ = c.Do("config.unset", timestamp(), option)
 }
