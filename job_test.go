@@ -7,26 +7,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestJob_HeartbeatForInvalidReturnsError(t *testing.T) {
-	c := newClientFlush()
-	c.SetConfig("heartbeat", -10)
-	c.SetConfig("grace-period", 0)
+func TestJob_LostLockIsReportedByEveryCommand(t *testing.T) {
+	origWorkerName := workerNameStr
+	defer func() { workerNameStr = origWorkerName }()
 
-	q := c.Queue("test_queue")
-	_, err := q.Put("class", "data", WithJID("jobTestDEF"))
-	require.NoError(t, err)
+	for name, act := range map[string]func(Job) error{
+		"heartbeat": func(j Job) error { _, err := j.Heartbeat(); return err },
+		"complete":  func(j Job) error { _, err := j.Complete(); return err },
+		"fail":      func(j Job) error { _, err := j.Fail("group", "message"); return err },
+		"retry":     func(j Job) error { _, err := j.Retry(0); return err },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := newClientFlush()
+			defer c.Close()
+			require.NoError(t, c.SetConfig("heartbeat", -10))
+			require.NoError(t, c.SetConfig("grace-period", 0))
+			q := c.Queue("test_queue")
+			_, err := q.Put("class", "data")
+			require.NoError(t, err)
 
-	workerNameStr = "worker-1"
-	j1, err := q.PopOne()
-	require.NoError(t, err)
+			workerNameStr = "worker-1"
+			j1, err := q.PopOne()
+			require.NoError(t, err)
+			require.NotNil(t, j1)
+			workerNameStr = "worker-2"
+			j2, err := q.PopOne()
+			require.NoError(t, err)
+			require.NotNil(t, j2)
 
-	workerNameStr = "worker-2"
-	_, err = q.PopOne()
-	require.NoError(t, err)
-
-	_, err = j1.Heartbeat()
-	require.Error(t, err)
-	assert.True(t, IsJobLost(err))
+			err = act(j1)
+			require.Error(t, err)
+			assert.True(t, IsJobLost(err), err.Error())
+		})
+	}
 }
 
 func TestJob_TTL(t *testing.T) {
@@ -128,7 +141,8 @@ func TestJob_Cancel(t *testing.T) {
 	workerNameStr = "worker-1"
 	j1, err := q.PopOne()
 	require.NoError(t, err)
-	j1.Cancel()
+	require.NoError(t, j1.Cancel())
+	require.NoError(t, j1.Cancel())
 	j1, err = q.PopOne()
 	require.NoError(t, err)
 	assert.Nil(t, j1)

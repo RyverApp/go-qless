@@ -19,7 +19,7 @@ type RecurringJob struct {
 	c *Client
 }
 
-func (r *RecurringJob) Update(opts map[string]any) {
+func (r *RecurringJob) Update(opts map[string]any) error {
 	args := []any{"recur", timestamp(), "update", r.Jid}
 
 	vOf := reflect.ValueOf(r).Elem()
@@ -29,26 +29,34 @@ func (r *RecurringJob) Update(opts map[string]any) {
 		if v.IsValid() {
 			setv := reflect.ValueOf(value)
 			if key == "data" {
-				setv = reflect.ValueOf(marshal(value))
+				data, err := marshal(value)
+				if err != nil {
+					return err
+				}
+				setv = reflect.ValueOf(data)
 			}
 			v.Set(setv)
 			args = append(args, key, value)
 		}
 	}
 
-	_, _ = r.c.Do(args...)
+	_, err := r.c.Do(args...)
+	return err
 }
 
-func (r *RecurringJob) Cancel() {
-	_, _ = r.c.Do("recur", timestamp(), "off", r.Jid)
+func (r *RecurringJob) Cancel() error {
+	_, err := r.c.Do("recur", timestamp(), "off", r.Jid)
+	return err
 }
 
-func (r *RecurringJob) Tag(tags ...any) {
+func (r *RecurringJob) Tag(tags ...any) error {
 	args := append([]any{"recur", timestamp(), "tag", r.Jid}, tags...)
-	_, _ = r.c.Do(args...)
+	_, err := r.c.Do(args...)
+	return err
 }
 
-func (r *RecurringJob) Untag(tags ...any) {
+func (r *RecurringJob) Untag(tags ...any) error {
 	args := append([]any{"recur", timestamp(), "untag", r.Jid}, tags...)
-	_, _ = r.c.Do(args...)
+	_, err := r.c.Do(args...)
+	return err
 }

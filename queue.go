@@ -8,11 +8,11 @@ import (
 
 type Queue interface {
 	Name() string
-	Info() QueueInfo
+	Info() (QueueInfo, error)
 	Jobs(state string, start, count int) ([]string, error)
 	CancelAll()
-	Pause()
-	Resume()
+	Pause() error
+	Resume() error
 	Put(class string, data any, opt ...putOptionFn) (string, error)
 	PutOrReplace(class, jid string, data any, opt ...putOptionFn) (int64, error)
 	PopOne() (j Job, err error)
@@ -32,9 +32,10 @@ func (q *queue) Name() string {
 	return q.name
 }
 
-func (q *queue) Info() QueueInfo {
-	_ = q.c.queueInfo(q.name, &q.info)
-	return q.info
+// Info returns the latest information about this queue, or the last known if there is an error.
+func (q *queue) Info() (QueueInfo, error) {
+	err := q.c.queueInfo(q.name, &q.info)
+	return q.info, err
 }
 
 func (q *queue) Jobs(state string, _, _ int) ([]string, error) {
@@ -60,7 +61,7 @@ func (q *queue) CancelAll() {
 			for _, jid := range jids {
 				j, err := q.c.GetRecurringJob(jid)
 				if j != nil && err == nil {
-					j.Cancel()
+					_ = j.Cancel()
 				}
 			}
 
@@ -71,12 +72,14 @@ func (q *queue) CancelAll() {
 	}
 }
 
-func (q *queue) Pause() {
-	_, _ = q.c.Do("pause", timestamp(), q.name)
+func (q *queue) Pause() error {
+	_, err := q.c.Do("pause", timestamp(), q.name)
+	return err
 }
 
-func (q *queue) Resume() {
-	_, _ = q.c.Do("unpause", timestamp(), q.name)
+func (q *queue) Resume() error {
+	_, err := q.c.Do("unpause", timestamp(), q.name)
+	return err
 }
 
 type putData struct {
@@ -98,6 +101,11 @@ func (p *putData) setOptions(opt []putOptionFn) (err error) {
 		p.jid, err = generateUUID()
 	}
 	return err
+}
+
+func (p *putData) addJSON(key string, v []string) {
+	data, _ := marshal(v) // Strings can always be encoded
+	p.args = append(p.args, key, data)
 }
 
 type putOptionFn func(d *putData)
@@ -133,7 +141,7 @@ func WithTags(v ...string) putOptionFn {
 		return putOptionNoOp
 	}
 	return func(p *putData) {
-		p.args = append(p.args, "tags", marshal(v))
+		p.addJSON("tags", v)
 	}
 }
 
@@ -142,7 +150,7 @@ func WithDepends(v ...string) putOptionFn {
 		return putOptionNoOp
 	}
 	return func(p *putData) {
-		p.args = append(p.args, "depends", marshal(v))
+		p.addJSON("depends", v)
 	}
 }
 
@@ -151,7 +159,7 @@ func WithResources(v ...string) putOptionFn {
 		return putOptionNoOp
 	}
 	return func(p *putData) {
-		p.args = append(p.args, "resources", marshal(v))
+		p.addJSON("resources", v)
 	}
 }
 
@@ -167,7 +175,11 @@ func (q *queue) Put(class string, data any, opt ...putOptionFn) (string, error) 
 	if err := pd.setOptions(opt); err != nil {
 		return "", err
 	}
-	args := append([]any{"put", timestamp(), "", q.name, pd.jid, class, marshal(data), pd.delay}, pd.args...)
+	payload, err := marshal(data)
+	if err != nil {
+		return "", err
+	}
+	args := append([]any{"put", timestamp(), "", q.name, pd.jid, class, payload, pd.delay}, pd.args...)
 
 	return redis.String(q.c.Do(args...))
 }
@@ -179,7 +191,11 @@ func (q *queue) PutOrReplace(class, jid string, data any, opt ...putOptionFn) (i
 	if err := pd.setOptions(opt); err != nil {
 		return -1, err
 	}
-	args := append([]any{"put", timestamp(), "", q.name, jid, class, marshal(data), pd.delay}, pd.args...)
+	payload, err := marshal(data)
+	if err != nil {
+		return -1, err
+	}
+	args := append([]any{"put", timestamp(), "", q.name, jid, class, payload, pd.delay}, pd.args...)
 	args = append(args, "replace", 0)
 
 	r, err := q.c.Do(args...)
@@ -199,7 +215,12 @@ func (q *queue) Recur(class string, data any, interval int, opt ...putOptionFn) 
 	if err := pd.setOptions(opt); err != nil {
 		return "", err
 	}
-	args := append([]any{"recur", timestamp(), "on", q.name, pd.jid, class, marshal(data), "interval", interval, pd.delay}, pd.args...)
+
+	payload, err := marshal(data)
+	if err != nil {
+		return "", err
+	}
+	args := append([]any{"recur", timestamp(), "on", q.name, pd.jid, class, payload, "interval", interval, pd.delay}, pd.args...)
 
 	return redis.String(q.c.Do(args...))
 }

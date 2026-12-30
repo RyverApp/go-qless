@@ -289,13 +289,12 @@ func (c *Client) GetConfig(option string) (string, error) {
 	return contentStr, err
 }
 
-func (c *Client) SetConfig(option string, value any) {
-	reply, err := c.Do("config.set", timestamp(), option, value)
-	if err != nil {
-		fmt.Println("setconfig, c.Do fail. interface:", reply, " err:", err)
-	}
+func (c *Client) SetConfig(option string, value any) error {
+	_, err := c.Do("config.set", timestamp(), option, value)
+	return err
 }
 
-func (c *Client) UnsetConfig(option string) {
-	_, _ = c.Do("config.unset", timestamp(), option)
+func (c *Client) UnsetConfig(option string) error {
+	_, err := c.Do("config.unset", timestamp(), option)
+	return err
 }

@@ -37,7 +37,7 @@ type Job interface {
 	Complete() (string, error)
 	CompleteWithNoData() (string, error)
 	HeartbeatWithNoData() (bool, error)
-	Cancel()
+	Cancel() error
 	Retry(delay int) (int, error)
 }
 
@@ -148,9 +148,10 @@ func (j *job) HeartbeatWithNoData() (bool, error) {
 	return Bool(j.c.Do("heartbeat", timestamp(), j.d.JID, j.d.Worker))
 }
 
-// Cancel cancels this job
-func (j *job) Cancel() {
-	_, _ = j.c.Do("cancel", timestamp(), j.d.JID)
+// Cancel cancels this job. Canceling a job that no longer exists isn't an error.
+func (j *job) Cancel() error {
+	_, err := j.c.Do("cancel", timestamp(), j.d.JID)
+	return err
 }
 
 // Track this job

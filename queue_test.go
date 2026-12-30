@@ -1,8 +1,10 @@
 package qless
 
 import (
+	"fmt"
 	"testing"
 
+	"github.com/gomodule/redigo/redis"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -82,4 +84,44 @@ func TestQueue_JobIsNotReplaced(t *testing.T) {
 	tl, err = q.PutOrReplace("class", "jid-1", "data")
 	require.NoError(t, err)
 	assert.Positive(t, tl)
+}
+
+func TestQueue_UnencodableDataIsRejected(t *testing.T) {
+	c := newClientFlush()
+	defer c.Close()
+	q := c.Queue("test_queue")
+
+	_, err := q.Put("class", make(chan int), WithJID("jid-1"))
+	require.Error(t, err)
+	_, err = q.PutOrReplace("class", "jid-1", make(chan int))
+	require.Error(t, err)
+
+	_, err = c.GetJob("jid-1")
+	require.ErrorIs(t, err, redis.ErrNil)
+}
+
+func TestQueue_PauseAndResume(t *testing.T) {
+	c := newClientFlush()
+	defer c.Close()
+	q := c.Queue("test_queue")
+	putJobs(t, q, 1)
+
+	require.NoError(t, q.Pause())
+	info, err := q.Info()
+	require.NoError(t, err)
+	assert.True(t, info.Paused)
+	assert.Equal(t, 1, info.Waiting)
+
+	require.NoError(t, q.Resume())
+	info, err = q.Info()
+	require.NoError(t, err)
+	assert.False(t, info.Paused)
+}
+
+func putJobs(t *testing.T, q Queue, count int) {
+	t.Helper()
+	for i := range count {
+		_, err := q.Put("class", "data", WithJID(fmt.Sprintf("jid-%d", i)))
+		require.NoError(t, err)
+	}
 }

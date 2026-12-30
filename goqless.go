@@ -50,20 +50,12 @@ func (s *StringSlice) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// marshals a value. if the value happens to be
-// a string or []byte, just return it.
-func marshal(i any) (r []byte) {
-	var err error
+func marshal(i any) ([]byte, error) {
 	if m, ok := i.(easyjson.Marshaler); ok {
-		r, err = easyjson.Marshal(m)
-	} else {
-		r, err = json.Marshal(i)
+		return easyjson.Marshal(m)
 	}
 
-	if err != nil {
-		return nil
-	}
-	return r
+	return json.Marshal(i)
 }
 
 func unmarshal(data []byte, v any) error {

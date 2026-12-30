@@ -4,7 +4,6 @@ import (
 	"errors"
 	"regexp"
 	"strconv"
-	"strings"
 )
 
 var errRegEx = regexp.MustCompile(`^ERR.*user_script:(?P<line>\d+):\s*(?P<area>[\w.]+)\(\):\s*(?P<message>.*)`)
@@ -18,6 +17,10 @@ type CommandError struct {
 
 func (e *CommandError) Error() string {
 	return e.inner.Error()
+}
+
+func (e *CommandError) Unwrap() error {
+	return e.inner
 }
 
 func parseError(in error) error {
@@ -38,7 +41,20 @@ func parseError(in error) error {
 	return in
 }
 
+var jobNotFoundRegEx = regexp.MustCompile(`^(?:Job (?:.+ )?does not exist|No recurring job )`)
+
+// IsJobNotFound reports whether a command failed because the job or recurring job doesn't exist. Client.Get, Client.GetJob and
+// Client.GetRecurringJob return redis.ErrNil instead.
+func IsJobNotFound(err error) bool {
+	c, ok := errors.AsType[*CommandError](err)
+	return ok && jobNotFoundRegEx.MatchString(c.Message)
+}
+
+// Each qless-core command words this differently, e.g. "given out to", "handed out to" or "running with".
+var jobLostRegEx = regexp.MustCompile(`(?:to|with) another worker: `)
+
+// IsJobLost reports whether a command failed because another worker now holds the job.
 func IsJobLost(err error) bool {
 	c, ok := errors.AsType[*CommandError](err)
-	return ok && strings.Contains(c.Message, "given out to another worker")
+	return ok && jobLostRegEx.MatchString(c.Message)
 }
